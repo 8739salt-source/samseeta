@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="わんこ体重" />
+  <title>さまんさ＆シータ 体重管理</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --samantha: #e11d48;
+      --samantha-bg: #fff1f2;
+      --theta: #0284c7;
+      --theta-bg: #f0f9ff;
+      --primary: #0f172a;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pet-badge {
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+    }
+    .pet-badge.samantha { background: var(--samantha-bg); border-color: #fecdd3; }
+    .pet-badge.theta { background: var(--theta-bg); border-color: #bae6fd; }
+    .pet-name {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot.samantha { background: var(--samantha); }
+    .dot.theta { background: var(--theta); }
+    .pet-weight {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pet-weight span { font-size: 13px; font-weight: 600; margin-left: 2px; }
+    .pet-diff { font-size: 12px; color: var(--muted); }
+
+    .form-row { margin-bottom: 12px; }
+    .form-row label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    input[type="date"], input[type="number"] {
+      width: 100%;
+      font-size: 17px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      appearance: none;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .input-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 11px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); font-size: 13px; padding: 9px 12px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; font-size: 13px; padding: 8px 12px; }
+
+    .range-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .range-btn {
+      flex: 1;
+      padding: 6px 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .range-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+    svg.chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+
+    .record-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .record-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .record-date { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .record-vals { font-size: 14px; display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+    .val-s { color: var(--samantha); font-weight: 700; }
+    .val-t { color: var(--theta); font-weight: 700; }
+    .record-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .icon-btn.del { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+
+    .toast {
+      position: fixed;
+      top: calc(62px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 24px 0;
+    }
+    .backup-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐾 さまんさ ＆ シータ 体重管理</h1>
+</header>
+
+<div id="toast" class="toast">保存しました</div>
+
+<div class="container">
+  <!-- 最新体重サマリー -->
+  <div class="summary-grid">
+    <div class="pet-badge samantha">
+      <div class="pet-name"><span class="dot samantha"></span>さまんさ</div>
+      <div class="pet-weight" id="latest-s">--<span>kg</span></div>
+      <div class="pet-diff" id="diff-s">記録なし</div>
+    </div>
+    <div class="pet-badge theta">
+      <div class="pet-name"><span class="dot theta"></span>シータ</div>
+      <div class="pet-weight" id="latest-t">--<span>kg</span></div>
+      <div class="pet-diff" id="diff-t">記録なし</div>
+    </div>
+  </div>
+
+  <!-- 体重入力・編集カード -->
+  <div class="card" id="input-card">
+    <div class="card-title">
+      <span id="form-mode-label">今日の体重を記録</span>
+      <button type="button" id="cancel-edit-btn" class="icon-btn" style="display:none;" onclick="resetFormToToday()">新規入力に戻る</button>
+    </div>
+    <div class="form-row">
+      <label for="rec-date">日付</label>
+      <input type="date" id="rec-date" />
+    </div>
+    <div class="input-pair form-row">
+      <div>
+        <label for="rec-s" style="color:var(--samantha);">● さまんさ (kg)</label>
+        <input type="number" id="rec-s" inputmode="decimal" step="0.01" min="0" max="100" placeholder="例: 8.45" />
+      </div>
+      <div>
+        <label for="rec-t" style="color:var(--theta);">● シータ (kg)</label>
+        <input type="number" id="rec-t" inputmode="decimal" step="0.01" min="0" max="100" placeholder="例: 6.20" />
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="saveRecord()">保存する</button>
+  </div>
+
+  <!-- グラフ表示カード -->
+  <div class="card">
+    <div class="card-title">
+      <span>体重推移グラフ</span>
+    </div>
+    <div class="range-tabs">
+      <button class="range-btn active" data-days="14" onclick="setRange(14, this)">14日</button>
+      <button class="range-btn" data-days="30" onclick="setRange(30, this)">30日</button>
+      <button class="range-btn" data-days="90" onclick="setRange(90, this)">90日</button>
+      <button class="range-btn" data-days="0" onclick="setRange(0, this)">全期間</button>
+    </div>
+    <div class="chart-wrap" id="chart-container"></div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot samantha"></span>さまんさ</div>
+      <div class="legend-item"><span class="dot theta"></span>シータ</div>
+    </div>
+  </div>
+
+  <!-- 過去の記録一覧カード -->
+  <div class="card">
+    <div class="card-title">
+      <span>過去の記録（タップで修正）</span>
+      <span id="record-count" style="font-weight:500;">0件</span>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- データバックアップ -->
+  <div class="card">
+    <div class="card-title"><span>データのバックアップ</span></div>
+    <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+      記録はiPhone本体に自動保存されます。機種変更時などのためにデータを書き出し・復元できます。
+    </div>
+    <div class="backup-row">
+      <button type="button" class="btn btn-secondary" onclick="exportData()">データを書き出す</button>
+      <button type="button" class="btn btn-secondary" onclick="document.getElementById('import-file').click()">データを復元</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(event)" />
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'dog_weight_samantha_theta_v1';
+  let records = [];
+  let chartDays = 14;
+
+  function getTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      records = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      records = [];
+    }
+    records.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  function persistRecords() {
+    records.sort((a, b) => a.date.localeCompare(b.date));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function fillFormForDate(dateStr) {
+    document.getElementById('rec-date').value = dateStr;
+    const found = records.find(r => r.date === dateStr);
+    document.getElementById('rec-s').value = found && found.samantha != null ? found.samantha : '';
+    document.getElementById('rec-t').value = found && found.theta != null ? found.theta : '';
+    const isToday = dateStr === getTodayStr();
+    document.getElementById('form-mode-label').textContent = found ? `${dateStr} の記録を修正` : (isToday ? '今日の体重を記録' : `${dateStr} の体重を記録`);
+    document.getElementById('cancel-edit-btn').style.display = isToday ? 'none' : 'inline-block';
+  }
+
+  function resetFormToToday() {
+    fillFormForDate(getTodayStr());
+  }
+
+  function saveRecord() {
+    const date = document.getElementById('rec-date').value;
+    const sRaw = document.getElementById('rec-s').value.trim();
+    const tRaw = document.getElementById('rec-t').value.trim();
+
+    if (!date) {
+      alert('日付を選択してください。');
+      return;
+    }
+    if (sRaw === '' && tRaw === '') {
+      alert('さまんさ、またはシータの体重を入力してください。');
+      return;
+    }
+
+    const sVal = sRaw !== '' ? Math.round(parseFloat(sRaw) * 100) / 100 : null;
+    const tVal = tRaw !== '' ? Math.round(parseFloat(tRaw) * 100) / 100 : null;
+
+    const idx = records.findIndex(r => r.date === date);
+    if (idx >= 0) {
+      records[idx] = { date, samantha: sVal, theta: tVal };
+    } else {
+      records.push({ date, samantha: sVal, theta: tVal });
+    }
+
+    persistRecords();
+    renderAll();
+    fillFormForDate(date);
+    showToast(`${date} の体重を自動保存しました`);
+  }
+
+  function editRecord(date) {
+    fillFormForDate(date);
+    document.getElementById('input-card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function deleteRecord(date) {
+    if (!confirm(`${date} の記録を削除しますか？`)) return;
+    records = records.filter(r => r.date !== date);
+    persistRecords();
+    renderAll();
+    if (document.getElementById('rec-date').value === date) {
+      resetFormToToday();
+    }
+    showToast('記録を削除しました');
+  }
+
+  function setRange(days, btn) {
+    chartDays = days;
+    document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderChart();
+  }
+
+  function renderSummary() {
+    const sList = records.filter(r => r.samantha != null);
+    const tList = records.filter(r => r.theta != null);
+
+    updatePetBadge('s', sList);
+    updatePetBadge('t', tList);
+  }
+
+  function updatePetBadge(key, list) {
+    const valEl = document.getElementById(`latest-${key}`);
+    const diffEl = document.getElementById(`diff-${key}`);
+    const prop = key === 's' ? 'samantha' : 'theta';
+
+    if (list.length === 0) {
+      valEl.innerHTML = `--<span>kg</span>`;
+      diffEl.textContent = '記録なし';
+      return;
+    }
+    const latest = list[list.length - 1];
+    valEl.innerHTML = `${latest[prop].toFixed(2)}<span>kg</span>`;
+
+    if (list.length >= 2) {
+      const prev = list[list.length - 2];
+      const diff = latest[prop] - prev[prop];
+      const sign = diff > 0 ? '+' : '';
+      diffEl.textContent = `前回比 ${sign}${diff.toFixed(2)}kg (${latest.date.slice(5)})`;
+    } else {
+      diffEl.textContent = `記録日: ${latest.date}`;
+    }
+  }
+
+  function renderChart() {
+    const container = document.getElementById('chart-container');
+    let data = [...records];
+    if (chartDays > 0 && data.length > 0) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - chartDays);
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      data = data.filter(r => r.date >= cutoffStr);
+    }
+
+    const allVals = [];
+    data.forEach(r => {
+      if (r.samantha != null) allVals.push(r.samantha);
+      if (r.theta != null) allVals.push(r.theta);
+    });
+
+    if (data.length === 0 || allVals.length === 0) {
+      container.innerHTML = `<div class="empty-msg">表示する記録がありません。<br>上のフォームから体重を記録してください。</div>`;
+      return;
+    }
+
+    const W = 360, H = 210;
+    const padL = 40, padR = 16, padT = 16, padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let minV = Math.min(...allVals);
+    let maxV = Math.max(...allVals);
+    if (minV === maxV) {
+      minV = Math.max(0, minV - 0.5);
+      maxV = maxV + 0.5;
+    } else {
+      const margin = (maxV - minV) * 0.15;
+      minV = Math.max(0, minV - margin);
+      maxV = maxV + margin;
+    }
+
+    const getX = (i) => data.length === 1 ? padL + plotW / 2 : padL + (i / (data.length - 1)) * plotW;
+    const getY = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+
+    // 横グリッド線（4段階）
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const val = minV + ((maxV - minV) / steps) * i;
+      const y = getY(val);
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+      svg += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${val.toFixed(1)}</text>`;
+    }
+
+    // X軸日付ラベル（最初・真ん中・最後）
+    const labelIndices = data.length === 1 ? [0] : (data.length === 2 ? [0, 1] : [0, Math.floor((data.length - 1) / 2), data.length - 1]);
+    [...new Set(labelIndices)].forEach(idx => {
+      const x = getX(idx);
+      const label = data[idx].date.slice(5).replace('-', '/');
+      svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${label}</text>`;
+    });
+
+    // 折れ線と点の描画ヘルパー
+    const drawSeries = (prop, color) => {
+      let pathD = '';
+      let dots = '';
+      data.forEach((r, i) => {
+        if (r[prop] != null) {
+          const x = getX(i);
+          const y = getY(r[prop]);
+          pathD += (pathD === '' ? `M ${x} ${y}` : ` L ${x} ${y}`);
+          dots += `<circle cx="${x}" cy="${y}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.5" />`;
+        }
+      });
+      if (pathD !== '') {
+        svg += `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+      svg += dots;
+    };
+
+    drawSeries('samantha', '#e11d48');
+    drawSeries('theta', '#0284c7');
+
+    svg += `</svg>`;
+    container.innerHTML = svg;
+  }
+
+  function renderHistory() {
+    const listEl = document.getElementById('history-list');
+    document.getElementById('record-count').textContent = `${records.length}件`;
+
+    if (records.length === 0) {
+      listEl.innerHTML = `<div class="empty-msg">まだ記録がありません</div>`;
+      return;
+    }
+
+    const reversed = [...records].reverse();
+    listEl.innerHTML = reversed.map(r => {
+      const sText = r.samantha != null ? `${r.samantha.toFixed(2)} kg` : '--';
+      const tText = r.theta != null ? `${r.theta.toFixed(2)} kg` : '--';
+      return `
+        <div class="record-item">
+          <div onclick="editRecord('${r.date}')" style="flex:1; cursor:pointer;">
+            <div class="record-date">${r.date}</div>
+            <div class="record-vals">
+              <span class="val-s">さまんさ: ${sText}</span>
+              <span class="val-t">シータ: ${tText}</span>
+            </div>
+          </div>
+          <div class="record-actions">
+            <button type="button" class="icon-btn" onclick="editRecord('${r.date}')">修正</button>
+            <button type="button" class="icon-btn del" onclick="deleteRecord('${r.date}')">削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderSummary();
+    renderChart();
+    renderHistory();
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wanko_weight_${getTodayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!Array.isArray(imported)) throw new Error();
+        if (!confirm(`${imported.length}件のデータを読み込みます。現在のデータと統合（同日は上書き）しますか？`)) return;
+        imported.forEach(item => {
+          if (item.date) {
+            const idx = records.findIndex(r => r.date === item.date);
+            const clean = {
+              date: item.date,
+              samantha: item.samantha != null ? Number(item.samantha) : null,
+              theta: item.theta != null ? Number(item.theta) : null
+            };
+            if (idx >= 0) records[idx] = clean;
+            else records.push(clean);
+          }
+        });
+        persistRecords();
+        renderAll();
+        resetFormToToday();
+        showToast('データを復元しました');
+      } catch (err) {
+        alert('ファイルの形式が正しくありません。');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // 初期化
+  document.getElementById('rec-date').addEventListener('change', (e) => {
+    fillFormForDate(e.target.value);
+  });
+
+  loadRecords();
+  renderAll();
+  resetFormToToday();
+</script>
+</body>
+</html>
